@@ -27,7 +27,7 @@ export function validatePlan(p: EditPlan) {
     if (!isKoreanDuration(p.duration) || p.aspectRatio !== '9:16') throw Error('한국판은 12초, 15초 또는 30초 · 세로 9:16 · 1080×1920으로 제작해주세요.');
     if (!Array.isArray(p.headline) || p.headline.length !== 2 || p.headline.some(t => typeof t !== 'string' || (!p.koreanOverlayProfile && !t.trim()) || t.length > 80 || /[\r\n]/.test(t))) throw Error('영상에 계속 표시할 제목 두 줄을 입력해주세요.');
     if (p.koreanOverlayProfile === 'cafe' && !p.headline.join(' ').trim()) throw Error('상단 고정 제목을 입력해주세요.');
-    if (!Array.isArray(p.captions) || !p.captions.length) throw Error('한국판에는 문구와 시간이 정해진 화면 자막이 필요합니다.');
+    if (!Array.isArray(p.captions) || (!p.captions.length && p.koreanOverlayProfile !== 'cafe')) throw Error('한국판에는 문구와 시간이 정해진 화면 자막이 필요합니다.');
     if (p.originalVolume !== 1) throw Error('한국판은 원본 음량 100%를 유지합니다.');
   }
   if (p.captionStyle === 'screen' && p.originalVolume !== 1) throw Error('화면 자막 모드는 원본 음량 100%를 유지합니다.');

@@ -46,7 +46,7 @@ export function VideoEditor({ visible, open, onIndex, onBusy, resumeId, onResume
   const direct = isDirectPlan(d.plan);
   const cafe = d.plan.koreanOverlayProfile === 'cafe';
   const headlineReady = !korean || (cafe ? d.plan.headline?.some(t => t.trim()) : d.plan.headline?.every(t => t.trim()));
-  const captionsReady = !korean || d.plan.captions.length > 0;
+  const captionsReady = !korean || cafe || d.plan.captions.length > 0;
   const [previewBusy, setPreviewBusy] = useState(false);
   const previewBusyRef = useRef(false); previewBusyRef.current = previewBusy;
   const [saved, setSaved] = useState<DraftSummary[]>([]);

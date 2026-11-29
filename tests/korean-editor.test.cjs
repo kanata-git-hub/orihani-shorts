@@ -56,6 +56,25 @@ test('new Korean preset rejects missing text, changed length/ratio, voice and in
  assert.equal(resultIsCurrent({...done,plan:{...done.plan,headline:['바뀐 제목','둘째 줄']}}),false);
 });
 
+test('cafe title-only package survives import and produces exactly one persistent title layer',async()=>{
+ const raw=production();
+ Object.assign(raw.episodes[0].episode,{koreanOverlayProfile:'cafe',headline:['카페 제목',''],captions:[]});
+ const parsed=readProductionPackage(JSON.stringify(raw));
+ const restored=readPackage(makePackage(preparedHistory(parsed.episodes[0],parsed.revision),{}));
+ const plan=importEpisode(editorEpisode(restored.item));
+ validatePlan(plan);assert.deepEqual(plan.captions,[]);assert.deepEqual(plan.headline,['카페 제목','']);
+ assert.throws(()=>validatePlan({...plan,headline:['','']}),/제목/);
+ assert.throws(()=>validatePlan(korean({captions:[]})),/자막/);
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'ori-cafe-title-only-'));
+ try{
+  const generated=await generateKoreanCaptions(plan,dir,true);
+  assert.equal(generated.overlays.length,1);
+  assert.equal(generated.overlays[0].start,0);assert.equal(generated.overlays[0].kind,'headline');
+  assert.match(fs.readFileSync(generated.ass,'utf8'),/0:00:15\.00/);
+  assert.ok(fs.statSync(generated.overlays[0].path).size>0);
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
+
 test('real libass calibration and transparent preview match approved geometry, colors and single-line sizing',async()=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'ori-korean-layout-'));
  try{
