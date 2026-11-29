@@ -101,6 +101,31 @@ test('weekly start awaits download and exposes failure visibly for retry',async(
  assert.equal(flatten(tree).find(n=>n.type==='button'&&label(n)==='이 제작안으로 시작').props.disabled,false);
 });
 
+test('weekly start exposes message-less storage and abort failures without changing work',async()=>{
+ const cases=[
+  [new DOMException('','QuotaExceededError'),/저장 공간.*QuotaExceededError/],
+  [new DOMException('','AbortError'),/중단.*AbortError/],
+  [new DOMException('','TimeoutError'),/지연.*TimeoutError/],
+  [new Error(''),/제작안을 열지 못했습니다.*Error/],
+  [undefined,/제작안을 열지 못했습니다/],
+  ['download failed',/download failed/],
+ ];
+ for(const [failure,expected] of cases){
+  const p=fixture(),state=['',readWeeklyInput(JSON.stringify(p)),0,'',false,null,false,false];let cursor=0,calls=0;
+  const {WeeklyScript}=compile('src/workflow/WeeklyScript.tsx',{
+   react:{useState:v=>{const i=cursor++;return[state[i]===undefined?v:state[i],n=>state[i]=n];},useRef:v=>({current:v}),useEffect:()=>{}},
+   '../lib/firebase':{auth:{currentUser:null}}
+  });
+  const flatten=n=>Array.isArray(n)?n.flatMap(flatten):n&&typeof n==='object'?[n,...flatten(n.props?.children)]:[];
+  const label=n=>Array.isArray(n)?n.map(label).join(''):n&&typeof n==='object'?label(n.props?.children):typeof n==='string'?n:'';
+  const props={onChoose:()=>assert.fail('prepared work must not trigger generation'),onPrepared:async()=>{calls++;throw failure;}};
+  let tree=WeeklyScript(props);await flatten(tree).find(n=>n.type==='button'&&label(n)==='이 제작안으로 시작').props.onClick();
+  cursor=0;tree=WeeklyScript(props);const status=flatten(tree).find(n=>n.props?.role==='status');
+  assert.equal(calls,1);assert.equal(status.props.className,'');assert.match(label(status),expected);
+  assert.equal(flatten(tree).find(n=>n.type==='button'&&label(n)==='이 제작안으로 시작').props.disabled,false);
+ }
+});
+
 
 test('bonus image download resolves its source revision even when main uses the same episode number',async()=>{
  const main=fixture(),bonus=fixture();bonus.revision='separate-bonus-source';
