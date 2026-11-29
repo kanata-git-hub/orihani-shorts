@@ -7,6 +7,16 @@ import { PromptComparison } from './PromptComparison';
 import { isClinicEpisode } from './package';
 import './workflow.css';
 
+function openingErrorMessage(cause: unknown): string {
+  const error = cause && typeof cause === 'object' ? cause as {name?: unknown; message?: unknown} : undefined;
+  const name = typeof error?.name === 'string' ? error.name : '';
+  const detail = typeof error?.message === 'string' ? error.message.trim() : typeof cause === 'string' ? cause.trim() : '';
+  if (name === 'TimeoutError') return 'Drive 이미지 불러오기가 지연되고 있습니다. 다시 눌러주세요. (TimeoutError)';
+  if (name === 'QuotaExceededError') return '브라우저 저장 공간이 부족해 제작안을 저장하지 못했습니다. (QuotaExceededError)';
+  if (name === 'AbortError') return '제작안의 이미지 불러오기 또는 저장이 중단되었습니다. 다시 눌러주세요. (AbortError)';
+  return detail || `제작안을 열지 못했습니다. 다시 눌러주세요.${name ? ` (${name})` : ''}`;
+}
+
 export function WeeklyScript({onChoose,onPrepared,disabled=false}:{
   onChoose:(episode:SourceEpisode,character:string)=>void;
   onPrepared:(entry:PreparedEpisode,revision:string)=>void|Promise<void>;
@@ -67,7 +77,7 @@ export function WeeklyScript({onChoose,onPrepared,disabled=false}:{
       }
       if(current.prepared){await onPrepared(current.prepared,current.preparedRevision!);setMessage('완성 제작안을 열었습니다.');}
       else{onChoose(current,current.characters[0]||'owonjang');setMessage('아래 기획에 넣었습니다. 주인공을 확인하고 영상 기획 생성을 누르세요.');}
-    }catch(e){setOpenError(true);setMessage(e instanceof Error&&e.name==='TimeoutError'?'Drive 이미지 불러오기가 지연되고 있습니다. 다시 눌러주세요.':(e as Error).message);}
+    }catch(e){setOpenError(true);setMessage(openingErrorMessage(e));}
     finally{setOpening(false);}
   };
   return <section className="ori-workflow ori-weekly w-full max-w-2xl mb-4 shrink-0" aria-label="제작안에서 시작">
