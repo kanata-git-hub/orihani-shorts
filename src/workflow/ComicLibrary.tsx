@@ -69,7 +69,7 @@ export function ComicLibrary({disabled=false}:{disabled?:boolean}) {
         <button type="button" className="ori-comic-download" disabled={busy} onClick={()=>void all()}><Download size={18} aria-hidden="true"/> {chosen.slides.length}장 전체 ZIP 다운로드</button>
         <div className="ori-comic-pages" role="region" aria-label={`만화 ${chosen.number}화, 좌우로 넘겨보기`} tabIndex={0}>
           {chosen.slides.map(s=><figure key={s.order}>
-            <img src={images[s.order]} alt={`만화 ${chosen.number}화 ${chosen.title}, ${s.order}/${chosen.slides.length}컷`} width={1080} height={1350}/>
+            <img src={images[s.order]} alt={`만화 ${chosen.number}화 ${chosen.title}, ${s.order}/${chosen.slides.length}컷`} width={s.width} height={s.height}/>
             <figcaption><span>{s.order} / {chosen.slides.length}</span><button type="button" disabled={busy} onClick={()=>downloadFile(imageFile(images[s.order],sceneImageName(comicDownloadName(chosen.number),s.order)))}>이 컷 다운로드</button></figcaption>
           </figure>)}
         </div>

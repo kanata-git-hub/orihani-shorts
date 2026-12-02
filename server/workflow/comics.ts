@@ -66,9 +66,10 @@ export function createComicReader(options:{key:()=>string|undefined;fetch?:typeo
     const entry=(await catalog()).episodes.find(e=>e.number===number&&e.revision===revision);
     if(!entry)throw Error('만화가 갱신되었습니다. 목록을 새로고침해주세요.');
     const result=await readDriveImages(Object.fromEntries(entry.slides.map(s=>[String(s.order),s])),options);
-    for(const value of Object.values(result)) {
+    for(const slide of entry.slides) {
+      const value=result[String(slide.order)];
       const bytes=Buffer.from(value.split(',')[1],'base64');
-      if(!value.startsWith('data:image/png;')||bytes.length<24||bytes.toString('ascii',12,16)!=='IHDR'||bytes.readUInt32BE(16)!==1080||bytes.readUInt32BE(20)!==1350)throw Error('만화는 1080×1350 PNG 이미지로 준비해주세요.');
+      if(!value.startsWith('data:image/png;')||bytes.length<24||bytes.toString('ascii',12,16)!=='IHDR'||bytes.readUInt32BE(16)!==slide.width||bytes.readUInt32BE(20)!==slide.height)throw Error(`만화는 제작안과 같은 ${slide.width}×${slide.height} PNG 이미지로 준비해주세요.`);
     }
     return {number,revision,images:result};
   };

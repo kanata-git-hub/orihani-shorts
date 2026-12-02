@@ -28,6 +28,28 @@ test('new single-episode revision preserves remaining episodes in earlier bundle
   assert.ok(r.calls.filter(u=>u.pathname.includes('/image_')).every(u=>u.pathname.includes('/image_2_')));
   const before=r.calls.length;await assert.rejects(r.reader.images(2,'stale'),/갱신/);assert.equal(before,r.calls.length);
 });
+
+test('9:16 originals load without resizing while legacy 4:5 manifests remain readable',async()=>{
+  const bytes=Buffer.from(png);bytes.writeUInt32BE(1920,20);
+  for(const count of [4,5]) {
+    const p=pack([6],count,'portrait-r2');
+    p.episodes[0].slides.forEach(s=>{s.height=1920;s.sha256=createHash('sha256').update(bytes).digest('hex');});
+    assert.deepEqual(readComicPackage(JSON.stringify(p)),p);
+    const result=await setup([p],{bytes}).reader.images(6,p.revision);
+    assert.equal(Object.keys(result.images).length,count);
+    assert.ok(Object.values(result.images).every(v=>v===`data:image/png;base64,${bytes.toString('base64')}`));
+  }
+  assert.deepEqual(readComicPackage(JSON.stringify(pack())),pack());
+});
+
+test('mixed page sizes, unsupported dimensions and mismatched actual PNG height fail',async()=>{
+  for(const height of [1920,1921]) {
+    const p=pack();p.episodes[0].slides[0].height=height;
+    assert.throws(()=>readComicPackage(JSON.stringify(p)));
+  }
+  const p=pack();p.episodes[0].slides.forEach(s=>s.height=1920);
+  await assert.rejects(setup([p]).reader.images(1,p.revision),/1080×1920/);
+});
 test('invalid newest manifest fails visibly rather than falling back to old content',async()=>{
   await assert.rejects(setup([pack([1]),pack([1],5,'new')],{badLatest:true}).reader.catalog());
 });
