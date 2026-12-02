@@ -5,10 +5,11 @@
 #ori-comic-library p{font-size:1rem;margin:.5rem 0 1rem}
 .ori-comic-controls{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
 .ori-comic-controls select{min-width:0;flex:1 1 15rem;border:1px solid #552c24;border-radius:6px;padding:.65rem .5rem;font-size:1rem;max-width:100%}
-.ori-comic-controls button,.ori-comic-download,.ori-comic-pages button{display:inline-flex;align-items:center;gap:.5rem;border:1px solid #552c24;border-radius:6px;padding:.65rem .8rem;background:#ffcd4a;font-size:.95rem;cursor:pointer;min-height:44px}
+.ori-comic-controls button,.ori-comic-download,.ori-comic-copy,.ori-comic-pages button{display:inline-flex;align-items:center;gap:.5rem;border:1px solid #552c24;border-radius:6px;padding:.65rem .8rem;background:#ffcd4a;font-size:.95rem;cursor:pointer;min-height:44px}
 .ori-comics button:disabled{opacity:.5;cursor:wait}
 .ori-comic-pages{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:1rem;padding:1rem 0;overscroll-behavior-x:contain}
 .ori-comic-pages figure{flex:0 0 min(100%,420px);scroll-snap-align:start;margin:0}
 .ori-comic-pages img{display:block;width:100%;height:auto;border-radius:6px}
 .ori-comic-pages figcaption{display:flex;justify-content:space-between;align-items:center;padding:.5rem 0;font-size:1rem}
 .ori-comic-caption{white-space:pre-wrap}
+.ori-comic-post{margin:1rem 0}.ori-comic-post textarea{display:block;box-sizing:border-box;width:100%;max-width:100%;margin-top:.65rem;padding:.8rem;border:1px solid #c9b9af;border-radius:8px;background:#fffaf4;color:#552c24;font:inherit;line-height:1.5;resize:vertical;white-space:pre-wrap}

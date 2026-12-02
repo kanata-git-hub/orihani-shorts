@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { BookOpen, Download, RefreshCw } from 'lucide-react';
+import { BookOpen, Copy, Download, RefreshCw } from 'lucide-react';
 import { authFetch } from '../authFetch';
 import { comicDownloadName, COMIC_SERIES, readComicPackage, type ComicChoice } from './comicPackage';
 import { downloadFile, imageFile, sceneImageName } from './share';
@@ -9,8 +9,11 @@ import './comics.css';
 export function ComicLibrary({disabled=false}:{disabled?:boolean}) {
   const [episodes,setEpisodes]=useState<ComicChoice[]>([]),[number,setNumber]=useState(0);
   const [images,setImages]=useState<Record<string,string>>({}),[status,setStatus]=useState(''),[loading,setLoading]=useState(false),[saving,setSaving]=useState(false),[opened,setOpened]=useState(false);
+  const [copying,setCopying]=useState(false),[copyStatus,setCopyStatus]=useState('');
+  const captionField=useRef<HTMLTextAreaElement>(null);
   const request=useRef(0),abort=useRef<AbortController|null>(null);
   const chosen=episodes.find(e=>e.number===number);
+  useEffect(()=>{setCopyStatus('');},[chosen?.number,chosen?.revision]);
   useEffect(()=>()=>{request.current++;abort.current?.abort();},[]);
   const refresh=async()=>{
     const id=++request.current;abort.current?.abort();abort.current=new AbortController();
@@ -48,8 +51,19 @@ export function ComicLibrary({disabled=false}:{disabled?:boolean}) {
     }catch(e){setStatus(e instanceof Error?e.message:'다운로드를 시작하지 못했습니다.');}
     finally{setSaving(false);}
   };
+  const copyCaption=async()=>{
+    const text=chosen?.caption;if(!text)return;
+    setCopying(true);setCopyStatus('');
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopyStatus('게시글과 해시태그를 복사했습니다. 인스타그램에 붙여넣으세요.');
+    } catch {
+      captionField.current?.focus();captionField.current?.select();
+      setCopyStatus('자동 복사가 되지 않아 글을 선택했습니다. 선택한 글을 복사해 주세요.');
+    } finally {setCopying(false);}
+  };
   const ready=chosen&&chosen.slides.every(s=>images[s.order]);
-  const busy=disabled||loading||saving;
+  const busy=disabled||loading||saving||copying;
   return <section className="ori-comics" aria-label="만화 보기와 다운로드">
     <button type="button" className="ori-comic-heading" aria-expanded={opened} aria-controls="ori-comic-library" disabled={disabled} onClick={()=>{setOpened(!opened);if(!opened&&!episodes.length&&!loading)void refresh();}}>
       <BookOpen size={22} aria-hidden="true"/><span>만화 보기 · 다운로드</span><span>{opened?'접기':'열기'}</span>
@@ -65,6 +79,11 @@ export function ComicLibrary({disabled=false}:{disabled?:boolean}) {
         <button type="button" disabled={busy||!chosen} onClick={()=>void open()}>만화 열기</button>
       </div>
       <p role="status" aria-live="polite">{status}</p>
+      {chosen?.caption&&<div className="ori-comic-post">
+        <button type="button" className="ori-comic-copy" disabled={busy} onClick={()=>void copyCaption()}><Copy size={18} aria-hidden="true"/> 게시글·해시태그 복사</button>
+        <textarea ref={captionField} className="ori-comic-caption" aria-label="인스타툰 게시글과 해시태그" readOnly rows={7} value={chosen.caption}/>
+        <p role="status" aria-live="polite">{copyStatus}</p>
+      </div>}
       {ready&&<>
         <button type="button" className="ori-comic-download" disabled={busy} onClick={()=>void all()}><Download size={18} aria-hidden="true"/> {chosen.slides.length}장 전체 ZIP 다운로드</button>
         <div className="ori-comic-pages" role="region" aria-label={`만화 ${chosen.number}화, 좌우로 넘겨보기`} tabIndex={0}>
@@ -73,7 +92,6 @@ export function ComicLibrary({disabled=false}:{disabled?:boolean}) {
             <figcaption><span>{s.order} / {chosen.slides.length}</span><button type="button" disabled={busy} onClick={()=>downloadFile(imageFile(images[s.order],sceneImageName(comicDownloadName(chosen.number),s.order)))}>이 컷 다운로드</button></figcaption>
           </figure>)}
         </div>
-        {chosen.caption&&<details><summary>게시 문구</summary><p className="ori-comic-caption">{chosen.caption}</p></details>}
       </>}
     </div>
   </section>;
