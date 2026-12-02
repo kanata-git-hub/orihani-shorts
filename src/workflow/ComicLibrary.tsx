@@ -18,7 +18,6 @@ export function ComicLibrary({disabled=false}:{disabled?:boolean}) {
   const posts=comicPostChoices(episodes);
   const post=posts.find(e=>e.number===postNumber)??posts.find(e=>e.number===number)??posts[0];
   const caption=post?.caption||'';
-  useEffect(()=>{setPostNumber(number);},[number]);
   useEffect(()=>{setCopyStatus('');},[post?.number,caption]);
   useEffect(()=>()=>{request.current++;abort.current?.abort();},[]);
   const refresh=async()=>{
@@ -77,7 +76,7 @@ export function ComicLibrary({disabled=false}:{disabled?:boolean}) {
     <div id="ori-comic-library" hidden={!opened}>
       <p>하찮은 오리 일상 · 한 장에 한 컷씩 넘기는 만화</p>
       <div className="ori-comic-controls">
-        <select aria-label="만화 회차" value={number} disabled={busy||!episodes.length} onChange={e=>{request.current++;setNumber(Number(e.target.value));setImages({});setStatus('선택한 회차의 만화를 열어주세요.');}}>
+        <select aria-label="만화 회차" value={number} disabled={busy||!episodes.length} onChange={e=>{request.current++;setNumber(Number(e.target.value));setPostNumber(Number(e.target.value));setImages({});setStatus('선택한 회차의 만화를 열어주세요.');}}>
           {!episodes.length&&<option value={0}>등록된 회차 없음</option>}
           {episodes.map(e=><option key={e.number} value={e.number}>만화 {e.number}화 · {e.title} ({e.slides.length}장)</option>)}
         </select>
