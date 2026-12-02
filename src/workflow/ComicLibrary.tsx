@@ -4,6 +4,7 @@ import { authFetch } from '../authFetch';
 import { comicDownloadName, COMIC_SERIES, readComicPackage, type ComicChoice } from './comicPackage';
 import { downloadFile, imageFile, sceneImageName } from './share';
 import { keyframeArchive } from './keyframeArchive';
+import { comicPost } from './comicPosts';
 import './comics.css';
 
 export function ComicLibrary({disabled=false}:{disabled?:boolean}) {
@@ -13,7 +14,8 @@ export function ComicLibrary({disabled=false}:{disabled?:boolean}) {
   const captionField=useRef<HTMLTextAreaElement>(null);
   const request=useRef(0),abort=useRef<AbortController|null>(null);
   const chosen=episodes.find(e=>e.number===number);
-  useEffect(()=>{setCopyStatus('');},[chosen?.number,chosen?.revision]);
+  const caption=comicPost(chosen);
+  useEffect(()=>{setCopyStatus('');},[chosen?.number,chosen?.revision,caption]);
   useEffect(()=>()=>{request.current++;abort.current?.abort();},[]);
   const refresh=async()=>{
     const id=++request.current;abort.current?.abort();abort.current=new AbortController();
@@ -52,7 +54,7 @@ export function ComicLibrary({disabled=false}:{disabled?:boolean}) {
     finally{setSaving(false);}
   };
   const copyCaption=async()=>{
-    const text=chosen?.caption;if(!text)return;
+    const text=caption;if(!text)return;
     setCopying(true);setCopyStatus('');
     try {
       await navigator.clipboard.writeText(text);
@@ -79,9 +81,9 @@ export function ComicLibrary({disabled=false}:{disabled?:boolean}) {
         <button type="button" disabled={busy||!chosen} onClick={()=>void open()}>만화 열기</button>
       </div>
       <p role="status" aria-live="polite">{status}</p>
-      {chosen?.caption&&<div className="ori-comic-post">
+      {caption&&<div className="ori-comic-post">
         <button type="button" className="ori-comic-copy" disabled={busy} onClick={()=>void copyCaption()}><Copy size={18} aria-hidden="true"/> 게시글·해시태그 복사</button>
-        <textarea ref={captionField} className="ori-comic-caption" aria-label="인스타툰 게시글과 해시태그" readOnly rows={7} value={chosen.caption}/>
+        <textarea ref={captionField} className="ori-comic-caption" aria-label="인스타툰 게시글과 해시태그" readOnly rows={7} value={caption}/>
         <p role="status" aria-live="polite">{copyStatus}</p>
       </div>}
       {ready&&<>
