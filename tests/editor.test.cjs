@@ -610,7 +610,7 @@ test('cancelled media jobs shut down before their callers can release the editor
   ];
   for (const start of jobs) {
     const controller = new AbortController();
-    letish;
+    let child, closed = false, ready, finish;
     const started = new Promise(resolve => { ready = resolve; });
     const stopped = new Promise(resolve => { finish = resolve; });
     const realSpawn = childProcess.spawn;
