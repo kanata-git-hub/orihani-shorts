@@ -26,7 +26,6 @@ async function boundedBytes(response: Response, limit: number): Promise<Buffer> 
 // Read only images named by the current package and located in its fixed folder.
 // Client URLs/IDs and redirects are not accepted; server keys stay on Google API.
 export function createWeeklyImagesReader(options: {key: () => string | undefined; weekly: () => Promise<LatestWeekly>; fetch?: typeof fetch}) {
-  const request = options.fetch || fetch;
   return async (number: number, revision: string) => {
     if (!Number.isInteger(number) || number < 1 || !revision || revision.length > 200) throw Error('제작안 회차와 버전을 확인해주세요.');
     const latest = await options.weekly();
@@ -37,6 +36,15 @@ export function createWeeklyImagesReader(options: {key: () => string | undefined
     if (entries.length > 1) throw Error('제작안 회차와 버전이 중복됩니다. 최신 제작안을 확인해주세요.');
     const entry = entries[0];
     if (!entry?.assets) throw Error('이 제작안에는 Drive 이미지가 연결되어 있지 않습니다.');
+    const images = await readDriveImages(entry.assets, options);
+    return {number,revision,images};
+  };
+}
+
+export const latestWeeklyImages = createWeeklyImagesReader({key: () => process.env.WEEKLY_DRIVE_API_KEY || process.env.GEMINI_API_KEY, weekly: latestWeekly});
+
+export async function readDriveImages(assets: Record<string,{fileId:string;sha256:string}>, options:{key:()=>string|undefined;fetch?:typeof fetch}) {
+    const request=options.fetch||fetch;
     const key = options.key(); if (!key) throw Error('서버의 Drive 연결 키 설정이 필요합니다.');
     const init = {headers: {'x-goog-api-key': key}, signal: AbortSignal.timeout(60000), redirect: 'error' as const};
     // Public files.get metadata need not expose parents. Prove membership with
@@ -58,7 +66,7 @@ export function createWeeklyImagesReader(options: {key: () => string | undefined
     }
     // Validate every selected file before downloading any image bytes.
     let expectedTotal = 0;
-    for (const asset of Object.values(entry.assets)) {
+    for (const asset of Object.values(assets)) {
       const meta = files.get(asset.fileId);
       if (!meta || meta.trashed) throw Error('제작안에 연결된 이미지가 Drive 제작안 폴더에 없습니다.');
       if (!['image/png','image/jpeg','image/webp'].includes(meta.mimeType)) throw Error('제작안 이미지의 파일 형식을 확인해주세요.');
@@ -66,7 +74,7 @@ export function createWeeklyImagesReader(options: {key: () => string | undefined
       if (!Number.isSafeInteger(size) || size <= 0 || size > MAX_IMPORT_IMAGE_BYTES || expectedTotal > MAX_EPISODE_BYTES) throw Error('Drive 이미지 용량을 확인해주세요.');
     }
     const images: Record<string,string> = {}; let total = 0;
-    for (const [name, asset] of Object.entries(entry.assets)) {
+    for (const [name, asset] of Object.entries(assets)) {
       const fileUrl = `https://www.googleapis.com/drive/v3/files/${asset.fileId}`;
       const meta = files.get(asset.fileId)!;
       const size = Number(meta.size);
@@ -75,8 +83,5 @@ export function createWeeklyImagesReader(options: {key: () => string | undefined
       total += bytes.length;
       images[name] = `data:${meta.mimeType};base64,${bytes.toString('base64')}`;
     }
-    return {number,revision,images};
-  };
+    return images;
 }
-
-export const latestWeeklyImages = createWeeklyImagesReader({key: () => process.env.WEEKLY_DRIVE_API_KEY || process.env.GEMINI_API_KEY, weekly: latestWeekly});
