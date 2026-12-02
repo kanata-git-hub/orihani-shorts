@@ -4,7 +4,7 @@ import { authFetch } from '../authFetch';
 import { comicDownloadName, COMIC_SERIES, readComicPackage, type ComicChoice } from './comicPackage';
 import { downloadFile, imageFile, sceneImageName } from './share';
 import { keyframeArchive } from './keyframeArchive';
-import { comicPost } from './comicPosts';
+import { comicPostChoices } from './comicPosts';
 import './comics.css';
 
 export function ComicLibrary({disabled=false}:{disabled?:boolean}) {
@@ -14,8 +14,12 @@ export function ComicLibrary({disabled=false}:{disabled?:boolean}) {
   const captionField=useRef<HTMLTextAreaElement>(null);
   const request=useRef(0),abort=useRef<AbortController|null>(null);
   const chosen=episodes.find(e=>e.number===number);
-  const caption=comicPost(chosen);
-  useEffect(()=>{setCopyStatus('');},[chosen?.number,chosen?.revision,caption]);
+  const [postNumber,setPostNumber]=useState(0);
+  const posts=comicPostChoices(episodes);
+  const post=posts.find(e=>e.number===postNumber)??posts.find(e=>e.number===number)??posts[0];
+  const caption=post?.caption||'';
+  useEffect(()=>{setPostNumber(number);},[number]);
+  useEffect(()=>{setCopyStatus('');},[post?.number,caption]);
   useEffect(()=>()=>{request.current++;abort.current?.abort();},[]);
   const refresh=async()=>{
     const id=++request.current;abort.current?.abort();abort.current=new AbortController();
@@ -81,8 +85,13 @@ export function ComicLibrary({disabled=false}:{disabled?:boolean}) {
         <button type="button" disabled={busy||!chosen} onClick={()=>void open()}>만화 열기</button>
       </div>
       <p role="status" aria-live="polite">{status}</p>
-      {caption&&<div className="ori-comic-post">
-        <button type="button" className="ori-comic-copy" disabled={busy} onClick={()=>void copyCaption()}><Copy size={18} aria-hidden="true"/> 게시글·해시태그 복사</button>
+      {post&&<div className="ori-comic-post">
+        <label className="ori-comic-controls">게시글 회차
+          <select aria-label="게시글 회차" value={post.number} disabled={disabled||copying} onChange={e=>setPostNumber(Number(e.target.value))}>
+            {posts.map(e=><option key={e.number} value={e.number}>{e.number}화 · {e.title}</option>)}
+          </select>
+        </label>
+        <button type="button" className="ori-comic-copy" disabled={disabled||copying} onClick={()=>void copyCaption()}><Copy size={18} aria-hidden="true"/> 게시글·해시태그 복사</button>
         <textarea ref={captionField} className="ori-comic-caption" aria-label="인스타툰 게시글과 해시태그" readOnly rows={7} value={caption}/>
         <p role="status" aria-live="polite">{copyStatus}</p>
       </div>}

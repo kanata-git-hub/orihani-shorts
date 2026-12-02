@@ -20,3 +20,16 @@ export function comicPost(episode?: Pick<ComicChoice, 'number'|'title'|'caption'
   const saved = approvedPosts[episode.number];
   return saved?.title === episode.title ? saved.caption : '';
 }
+
+export type ComicPost = {number:number;title:string;caption:string};
+
+export function comicPostChoices(episodes: Pick<ComicChoice, 'number'|'title'|'caption'>[]): ComicPost[] {
+  const posts = new Map<number, ComicPost>();
+  for (const [number, saved] of Object.entries(approvedPosts)) {
+    posts.set(Number(number), {number:Number(number), ...saved});
+  }
+  for (const episode of episodes) {
+    posts.set(episode.number, {number:episode.number, title:episode.title, caption:comicPost(episode)});
+  }
+  return [...posts.values()].filter(post=>post.caption).sort((a,b)=>a.number-b.number);
+}
