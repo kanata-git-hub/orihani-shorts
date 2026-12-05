@@ -78,8 +78,29 @@ export function createReleaseReader(options: ReaderOptions) {
     if (!selected) throw new ReleaseError('이 회차에 등록되지 않은 파일입니다.', 404);
     const init = {headers: headers(), signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(180000)]) : AbortSignal.timeout(180000), redirect: 'error' as const};
     init.signal.throwIfAborted();
-    const metadata = JSON.parse(await boundedText(await request(driveUrl(selected.fileId, {fields: 'id,name,mimeType,size,parents,trashed'}), init), 20000));
-    if (metadata.id !== selected.fileId || metadata.trashed || !Array.isArray(metadata.parents) || !metadata.parents.includes(RELEASE_FOLDER)) throw new ReleaseError('파일이 지정된 제작 폴더에 없습니다. 파일 연결을 확인해주세요.');
+    // Public files.get metadata may omit parents even for files in this folder.
+    // As in weeklyImages, prove membership through the fixed-folder list query;
+    // never weaken the boundary to accept an arbitrary manifest file ID.
+    const files = new Map<string, {id: string; mimeType: string; size: string; trashed?: boolean; parents?: unknown}>();
+    let pageToken: string | undefined;
+    const seenPages = new Set<string>();
+    for (let page = 0; page < 10; page++) {
+      const url = new URL(DRIVE);
+      url.search = new URLSearchParams({q: `'${RELEASE_FOLDER}' in parents and trashed = false`, pageSize: '1000',
+        fields: 'nextPageToken,incompleteSearch,files(id,mimeType,size,trashed)', ...(pageToken ? {pageToken} : {})}).toString();
+      const listing = JSON.parse(await boundedText(await request(url, init), 2500000));
+      if (!Array.isArray(listing.files) || listing.incompleteSearch) throw new ReleaseError('Drive 영상 파일 목록이 완전하지 않습니다. 다시 시도해주세요.');
+      for (const file of listing.files) {
+        if (typeof file?.id !== 'string' || files.has(file.id)) throw new ReleaseError('Drive 영상 파일 목록을 확인하지 못했습니다.');
+        files.set(file.id, file);
+      }
+      pageToken = listing.nextPageToken;
+      if (!pageToken) break;
+      if (typeof pageToken !== 'string' || seenPages.has(pageToken) || page === 9) throw new ReleaseError('Drive 영상 파일 목록이 너무 길어 확인하지 못했습니다.');
+      seenPages.add(pageToken);
+    }
+    const metadata = files.get(selected.fileId);
+    if (!metadata || metadata.trashed || (metadata.parents !== undefined && (!Array.isArray(metadata.parents) || !metadata.parents.includes(RELEASE_FOLDER)))) throw new ReleaseError('파일이 지정된 제작 폴더에 없습니다. 파일 연결을 확인해주세요.');
     if (metadata.mimeType !== selected.mimeType || !/^\d+$/.test(String(metadata.size)) || Number(metadata.size) !== selected.sizeBytes || Number(metadata.size) > MAX_RELEASE_FILE_BYTES) throw new ReleaseError('파일 형식이나 크기가 제작 기록과 다릅니다. 최신 파일 연결을 확인해주세요.');
     const response = await request(driveUrl(selected.fileId, {alt: 'media'}), init);
     if (!response.ok) throw driveError(response.status);

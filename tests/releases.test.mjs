@@ -29,13 +29,18 @@ function setup(options = {}) {
     assert.equal(init.redirect, 'error');
     assert.equal(init.headers['x-goog-api-key'], 'server-only-key');
     if (url.pathname === '/drive/v3/files') {
+      if (url.searchParams.get('q') === `'${RELEASE_FOLDER}' in parents and trashed = false`) {
+        assert.equal(url.searchParams.get('pageSize'), '1000');
+        assert.equal(url.searchParams.get('fields'), 'nextPageToken,incompleteSearch,files(id,mimeType,size,trashed)');
+        if (state.folderPages) return Response.json(state.folderPages[Number(url.searchParams.get('pageToken') || 0)]);
+        return Response.json({files: state.folderMissing ? [] : [{id: fileId, mimeType: 'video/mp4', size: String(bytes.length), trashed: false, ...state.metadata}], ...(state.folderIncomplete ? {incompleteSearch: true} : {})});
+      }
       assert.equal(url.searchParams.get('q'), `'${RELEASE_FOLDER}' in parents and name = 'ori_finished_videos.json' and trashed = false`);
       if (state.error) return new Response('', {status: state.error});
       return Response.json({files: state.missing ? [] : [{id: manifestId, name: 'ori_finished_videos.json', mimeType: 'application/json'}], ...(state.incomplete ? {incompleteSearch: true} : {})});
     }
     if (url.pathname.endsWith('/' + manifestId)) return Response.json(state.pack);
     assert.equal(url.pathname, '/drive/v3/files/' + fileId);
-    if (url.searchParams.has('fields')) return Response.json({id: fileId, name: 'actual-original.mp4', mimeType: 'video/mp4', size: String(bytes.length), parents: [RELEASE_FOLDER], trashed: false, ...state.metadata});
     assert.equal(url.searchParams.get('alt'), 'media');
     state.downloaded++;
     if (state.response) return state.response();
@@ -95,6 +100,27 @@ test('valid video and audio bytes are unchanged and temporary download is explic
   assert.deepEqual(await readFile(asset.path), bytes);
   assert.equal(asset.file.filename, '10화 안 무서웠는데.mp4');
   await asset.dispose(); await assert.rejects(access(asset.path));
+});
+test('public metadata without parents downloads only after fixed-folder membership proof', async () => {
+  const {reader, state} = setup({metadata: {parents: undefined}});
+  const asset = await reader.download('ep10-20261205', 'final', updatedAt);
+  try { assert.deepEqual(await readFile(asset.path), bytes); } finally { await asset.dispose(); }
+  assert.ok(state.calls.some(url => url.searchParams.get('q') === `'${RELEASE_FOLDER}' in parents and trashed = false`));
+  assert.ok(state.calls.every(url => !url.pathname.endsWith('/' + fileId) || url.searchParams.get('alt') === 'media'));
+});
+test('folder pagination finds listed files while missing or incomplete membership blocks bytes', async () => {
+  const pages = [{files: [{id: 'unrelated_abcdefghijklmnopqr', mimeType: 'text/plain', size: '3'}], nextPageToken: '1'},
+    {files: [{id: fileId, mimeType: 'video/mp4', size: String(bytes.length)}]}];
+  const {reader, state} = setup({folderPages: pages});
+  const asset = await reader.download('ep10-20261205', 'final', updatedAt);
+  try { assert.deepEqual(await readFile(asset.path), bytes); } finally { await asset.dispose(); }
+  assert.ok(state.calls.some(url => url.searchParams.get('pageToken') === '1'));
+  for (const options of [{folderMissing: true}, {folderIncomplete: true}, {folderPages: [pages[0], {files: [], incompleteSearch: true}]},
+    {folderPages: [{files: [], nextPageToken: '1'}, {files: [], nextPageToken: '1'}]}]) {
+    const denied = setup(options);
+    await assert.rejects(denied.reader.download('ep10-20261205', 'final', updatedAt));
+    assert.equal(denied.state.downloaded, 0);
+  }
 });
 test('folder, metadata and byte-integrity mismatches prevent an incorrect download', async () => {
   for (const metadata of [{parents: ['outside-folder']}, {trashed: true}, {size: String(bytes.length + 1)}, {mimeType: 'text/html'}, {id: 'other-file-id'}]) {
