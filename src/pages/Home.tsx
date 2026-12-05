@@ -34,6 +34,8 @@ import { BackgroundChoice } from '../backgroundAssets';
 import { SceneReferenceSettings } from '../components/SceneReferenceSettings';
 import { ClipReferenceSettings } from '../components/ClipReferenceSettings';
 import { captureSceneReference, readClipReferences, type SceneReference } from '../sceneReference';
+import { ReleaseLibrary } from '../releases/ReleaseLibrary';
+import { isWorkshopView, workshopViews, type AppView } from '../components/navigation';
 
 // Hooks
 import { useToast } from '../hooks/useToast';
@@ -67,7 +69,7 @@ export default function App() {
   const [selectedCharacter, setSelectedCharacter] = useState(CHARACTERS[2].id);
   const [customPrompt, setCustomPrompt] = useState("");
   const [manualPlanOpen, setManualPlanOpen] = useState(false);
-  const [view, setView] = useState<'15s-plan' | '5s-plan' | 'scenario' | 'prompts' | 'history' | 'editor'>('15s-plan');
+  const [view, setView] = useState<AppView>('releases');
   const historyContentRef = useRef<HTMLElement>(null);
   useEffect(() => {
     if (view === 'history' && viewingHistoryId) historyContentRef.current?.scrollTo({ top: 0 });
@@ -231,11 +233,18 @@ export default function App() {
         setViewingHistoryId={setViewingHistoryId} 
       /></div>
 
+      {isWorkshopView(view) && <nav className="ori-workshop-navigation" aria-label="작업실 메뉴">
+        {workshopViews.map(item => <button key={item.view} type="button" disabled={locked}
+          aria-current={view === item.view ? 'page' : undefined}
+          onClick={() => { setView(item.view); if (item.view === '5s-plan') setManualPlanOpen(true); }}>{item.label}</button>)}
+      </nav>}
+
       <main className="ori-app-main flex flex-col md:flex-row flex-1 min-h-0 overflow-hidden">
+        {view === 'releases' && <ReleaseLibrary disabled={locked} />}
         <VideoEditor visible={view === 'editor'} open={() => setView('editor')} onIndex={setDrafts} onBusy={setEditorBusy} resumeId={resumeId} onResumeHandled={resumeHandled} onActive={editorActive}/>
         {(view === '15s-plan' || view === '5s-plan') && (
           <div className="ori-start-screen flex-1 min-h-0 w-full bg-[#f9f7f4] flex flex-col items-center p-4 md:p-6 overflow-y-auto">
-            <div className="ori-page-heading"><h2>새 영상 만들기</h2></div>
+            <div className="ori-page-heading"><h2>작업실</h2><span>제작안·이미지·기존 작업을 이어갑니다.</span></div>
             <WeeklyScript disabled={locked} onPrepared={async(entry,revision)=>{
               if(locked)return;
               setWorkflowBusy(true);

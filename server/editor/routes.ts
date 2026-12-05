@@ -18,6 +18,7 @@ import { spokenNumbers } from '../../src/editor/speech';
 import { latestWeekly } from '../workflow/weekly';
 import { latestWeeklyImages } from '../workflow/weeklyImages';
 import { comics } from '../workflow/comics';
+import { installReleaseRoutes } from '../workflow/releases';
 
 export function wav(pcm: Buffer) {
   if (!pcm.length || pcm.length % 2 || pcm.length > 24000 * 2 * 60) throw Error('음성 응답의 길이가 올바르지 않습니다.');
@@ -63,6 +64,7 @@ editorRouter.use(authenticatedApi(async token => {
   if (allowed?.length && !allowed.includes(user.email.toLowerCase())) throw Error('APPROVAL_REQUIRED');
   return user;
 }));
+installReleaseRoutes(editorRouter);
 editorRouter.get('/weekly', async (req, res) => {
   res.set('Cache-Control', 'no-store');
   try { res.json(await latestWeekly(req.query.refresh === '1')); }

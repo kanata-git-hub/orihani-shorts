@@ -1,0 +1,113 @@
+.ori-releases { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; padding: 28px 30px 40px; background: #f8f5ef; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans KR', sans-serif; font-size: 15px; line-height: 1.6; }
+.ori-release-shell { max-width: 1120px; margin: 0 auto; }
+.ori-release-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
+.ori-release-heading p { margin: 0 0 3px; color: #8c7364; font-size: 13px; font-weight: 700; }
+.ori-release-heading h2 { margin: 0; font-size: 30px; line-height: 1.25; font-weight: 800; letter-spacing: -.05em; }
+.ori-release-heading span { display: block; color: #806f63; font-size: 14px; margin-top: 8px; }
+.ori-release-refresh { display: flex; align-items: center; gap: 8px; flex-shrink: 0; padding: 10px 13px; border: 1px solid #dfd5c9; background: #fffdf9; border-radius: 12px; min-height: 44px; }
+.ori-release-refresh span { margin: 0; color: inherit; font-size: 13px; }
+.ori-releases button { cursor: pointer; }
+.ori-releases button:disabled { cursor: default; opacity: .5; }
+.ori-release-picker { display: flex; gap: 9px; overflow-x: auto; padding: 2px 1px 12px; margin-bottom: 10px; scrollbar-width: thin; }
+.ori-release-picker > button { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 9px; min-height: 54px; min-width: 190px; max-width: 300px; flex: 1 0 190px; border: 1px solid #dfd5c9; border-radius: 12px; padding: 11px 13px; text-align: left; background: #fffdf9; }
+.ori-release-picker > button[aria-current=true] { border-color: #9c6b3d; background: #fff0c7; box-shadow: 0 0 0 1px #9c6b3d; }
+.ori-release-episode-number { font-size: 12px; font-weight: 800; white-space: nowrap; }
+.ori-release-episode-name { font-size: 14px; font-weight: 650; line-height: 1.4; overflow-wrap: anywhere; }
+.ori-release-detail { background: #fffdfb; border: 1px solid #e5dbd0; border-radius: 20px; overflow: hidden; box-shadow: 0 6px 24px #552c2405; }
+.ori-release-title { padding: 24px 26px 20px; }
+.ori-release-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: #8c7768; font-size: 12px; }
+.ori-release-badge { border-radius: 20px; padding: 3px 9px; background: #edf2e7; color: #42603e; font-weight: 750; }
+.ori-release-badge.review_pending { background: #f7eacb; color: #856126; }
+.ori-release-badge.needs_revision, .ori-release-scene-heading .needs_revision { background: #fce6df; color: #a0432f; }
+.ori-release-title h3 { margin: 12px 0 6px; font-size: 27px; line-height: 1.35; letter-spacing: -.04em; font-weight: 800; overflow-wrap: anywhere; }
+.ori-release-title > p { margin: 0; color: #7e6b60; font-size: 14px; }
+.ori-release-primary { display: grid; grid-template-columns: minmax(220px, .85fr) minmax(300px, 1.15fr); gap: 30px; padding: 0 26px 26px; align-items: start; }
+.ori-release-player { min-width: 0; scroll-margin-top: 16px; }
+.ori-release-player video { display: block; width: 100%; aspect-ratio: 9 / 16; max-height: 630px; object-fit: contain; background: #231d18; border-radius: 15px; }
+.ori-release-preview-placeholder { aspect-ratio: 9 / 16; max-height: 630px; min-height: 330px; border-radius: 15px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; text-align: center; background: linear-gradient(150deg, #ede7dc, #f7eed8); border: 1px solid #e3d8c7; color: #806d57; }
+.ori-release-film-mark { display: flex; align-items: center; justify-content: center; width: 82px; height: 82px; margin-bottom: 25px; background: #ffffff8c; border: 1px solid #fff8; border-radius: 25px; }
+.ori-release-preview-placeholder > p { font-size: 13px; margin: 0 0 5px; }
+.ori-release-preview-placeholder strong { font-size: 20px; font-weight: 750; line-height: 1.5; color: #694e3b; overflow-wrap: anywhere; }
+.ori-release-preview-placeholder > button { display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 30px; padding: 12px 20px; min-height: 48px; margin-top: 24px; background: #552c24; color: #fff8ed; font-size: 14px; font-weight: 700; }
+.ori-release-preview-placeholder > span { font-size: 13px; margin-top: 18px; }
+.ori-release-playing { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 12px; color: #857164; }
+.ori-release-playing button { min-height: 36px; padding: 3px 8px; text-decoration: underline; text-underline-offset: 3px; }
+.ori-release-publish { min-width: 0; display: grid; gap: 25px; }
+.ori-release-publish h4, .ori-release-production h4 { font-weight: 750; font-size: 16px; margin: 0; line-height: 1.5; }
+.ori-release-save > p { font-size: 13px; color: #8b776b; margin: 4px 0 13px; }
+.ori-release-button { width: 100%; display: flex; align-items: center; justify-content: center; gap: 9px; border: 1px solid #d7c6b7; background: #fffdf9; border-radius: 12px; min-height: 48px; padding: 12px 15px; margin-top: 9px; font-size: 15px; font-weight: 700; }
+.ori-release-button.primary { background: #ffcf53; border-color: #e2ac34; color: #552c24; }
+.ori-release-copy > div:first-child { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.ori-release-copy-button { display: flex; align-items: center; justify-content: center; gap: 7px; border: 1px solid #dccdbd; background: #fff8e8; border-radius: 10px; min-height: 44px; padding: 8px 10px; font-size: 13px; font-weight: 700; flex-shrink: 0; }
+.ori-release-copy textarea { display: block; width: 100%; resize: vertical; min-height: 220px; max-height: 460px; font: inherit; font-size: 14px; line-height: 1.8; padding: 15px; border: 1px solid #e4dacd; border-radius: 12px; background: #faf7f1; color: #654c3e; }
+.ori-release-notice { font-size: 13px; color: #705c4d; padding: 8px 0 0; margin: 0; }
+.ori-release-empty { padding: 54px 22px; background: #fffdf9; border: 1px solid #e5dbd0; border-radius: 16px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; color: #8b7767; }
+.ori-release-empty h3 { font-size: 18px; font-weight: 750; color: #654c3e; }
+.ori-release-empty p { margin: 0; font-size: 14px; }
+.ori-release-error { border: 1px solid #e3b9a6; border-radius: 12px; padding: 13px 15px; background: #fff2eb; font-size: 13px; margin-top: 10px; color: #8a3b2a; overflow-wrap: anywhere; }
+.ori-release-error p { margin: 0; }
+.ori-release-error button { border: 1px solid #bc8870; border-radius: 9px; padding: 8px 12px; min-height: 44px; margin-top: 9px; background: #fff; font-size: 13px; font-weight: 700; }
+.ori-release-production { border-top: 1px solid #e5dbd0; }
+.ori-release-production > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 19px 26px; cursor: pointer; font-weight: 750; font-size: 14px; list-style: none; }
+.ori-release-production > summary::-webkit-details-marker { display: none; }
+.ori-release-production > summary > span:last-child { font-size: 12px; color: #9a806a; white-space: nowrap; }
+.ori-release-production[open] > summary > span:last-child { display: none; }
+.ori-release-review { margin: 0 26px 20px; padding: 18px; background: #f8f4ed; border-radius: 12px; font-size: 14px; }
+.ori-release-review p { margin: 7px 0; }
+.ori-release-review a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
+.ori-release-scope { font-size: 12px; color: #8a7464; }
+.ori-release-scenes { padding: 0 26px 8px; display: grid; gap: 12px; }
+.ori-release-scene { padding: 15px; border: 1px solid #e7dfd3; border-radius: 12px; font-size: 13px; }
+.ori-release-scene-heading { display: flex; align-items: start; justify-content: space-between; gap: 9px; }
+.ori-release-scene-heading h4 { font-size: 14px; }
+.ori-release-scene-heading > span { font-size: 11px; padding: 2px 7px; border-radius: 12px; background: #f2eee6; white-space: nowrap; }
+.ori-release-scene > p { margin: 7px 0; overflow-wrap: anywhere; }
+.ori-release-time { color: #9b8270; font-size: 12px; }
+.ori-release-file-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.ori-release-file-actions button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 8px 11px; border: 1px solid #ddcfbe; border-radius: 9px; background: #fffdf7; font-size: 12px; }
+.ori-release-notes { margin: 12px 26px 20px; padding-left: 20px; list-style: disc; color: #836b5a; font-size: 12px; }
+.ori-release-notes li { margin: 6px 0; }
+.ori-release-other-files { padding: 4px 26px 24px; }
+.ori-release-other-files > div { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #eee6db; font-size: 13px; }
+.ori-release-other-files > div > span { min-width: 0; overflow-wrap: anywhere; }
+.ori-release-other-files small { display: block; margin-top: 2px; color: #9b8270; font-size: 11px; }
+.ori-release-other-files > div > div { display: flex; gap: 5px; flex-shrink: 0; }
+.ori-release-other-files button { min-height: 44px; padding: 8px 9px; border-radius: 8px; background: #f7f1e7; font-size: 12px; }
+.ori-release-updated { text-align: center; margin: 16px 0 0; font-size: 11px; color: #9e8978; }
+.ori-workshop-navigation { display: flex; flex-shrink: 0; gap: 6px; overflow-x: auto; padding: 9px 20px; border-bottom: 1px solid #e5dbd0; background: #fffcf6; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans KR', sans-serif; }
+.ori-workshop-navigation button { white-space: nowrap; min-height: 40px; padding: 8px 13px; font-size: 13px; border-radius: 9px; color: #8b7361; }
+.ori-workshop-navigation button[aria-current=page] { background: #f0e4d3; color: #654c3e; font-weight: 750; }
+.ori-workshop-navigation button:disabled { opacity: .5; }
+@media (max-width: 1023px) {
+  .ori-releases { padding: 20px 18px 28px; }
+  .ori-mobile-nav.ori-release-navigation { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ori-mobile-nav.ori-release-navigation button { font-size: 12px; }
+  .ori-workshop-navigation { padding: 7px 12px; }
+}
+@media (max-width: 680px) {
+  .ori-releases { padding: 18px 12px 24px; }
+  .ori-release-heading { gap: 8px; margin-bottom: 18px; }
+  .ori-release-heading h2 { font-size: 25px; }
+  .ori-release-heading > div > span { font-size: 12px; max-width: 215px; }
+  .ori-release-refresh { padding: 10px; }
+  .ori-release-refresh span { display: none; }
+  .ori-release-picker { margin-right: -12px; padding-right: 12px; }
+  .ori-release-picker > button { min-width: 170px; flex-basis: 170px; max-width: 220px; }
+  .ori-release-title { padding: 19px 16px 16px; }
+  .ori-release-title h3 { font-size: 22px; }
+  .ori-release-title > p { font-size: 13px; }
+  .ori-release-primary { display: flex; flex-direction: column; gap: 20px; padding: 0 16px 22px; }
+  .ori-release-player { width: 100%; }
+  .ori-release-player video, .ori-release-preview-placeholder { max-height: 480px; width: 100%; }
+  .ori-release-preview-placeholder { min-height: 300px; aspect-ratio: 9 / 13; }
+  .ori-release-player video { aspect-ratio: 9 / 16; }
+  .ori-release-publish { width: 100%; gap: 23px; }
+  .ori-release-copy textarea { min-height: 215px; padding: 12px; font-size: 14px; }
+  .ori-release-production > summary { padding: 18px 16px; font-size: 13px; }
+  .ori-release-review { margin: 0 16px 16px; padding: 14px; font-size: 13px; }
+  .ori-release-scenes { padding: 0 16px 8px; }
+  .ori-release-notes { margin: 10px 16px 18px; }
+  .ori-release-other-files { padding: 4px 16px 20px; }
+  .ori-release-other-files > div { align-items: start; flex-direction: column; gap: 5px; }
+  .ori-release-button { font-size: 14px; }
+}
