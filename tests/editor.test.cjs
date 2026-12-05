@@ -719,9 +719,12 @@ test('editor API verifies eligibility and parses small requests before admitting
   delete process.env.EDITOR_FIREBASE_PROJECT_ID;
   process.env.EDITOR_ALLOWED_EMAILS = 'member@example.test';
   let account = { localId: 'editor-user', email: 'member@example.test', emailVerified: false };
+  let approved = true;
   t.mock.method(global, 'fetch', async url => {
-    assert.equal(new URL(url).hostname, 'identitytoolkit.googleapis.com');
-    return Response.json({ users: [account] });
+    const host = new URL(url).hostname;
+    if (host === 'identitytoolkit.googleapis.com') return Response.json({ users: [account] });
+    assert.equal(host, 'firestore.googleapis.com', 'never call a paid provider');
+    return approved ? Response.json({ fields: { level: { stringValue: 'user' } } }) : Response.json({}, { status: 404 });
   });
   let bodyStarted;
   const app = express();
@@ -746,6 +749,14 @@ test('editor API verifies eligibility and parses small requests before admitting
     const response = await request();
     assert.equal(response.status, 400);
     assert.match((await response.json()).error, /나레이션/); // Reached normal input validation without a model call.
+    approved = false;
+    for (const endpoint of ['voice', 'caption-preview', 'render', 'transcribe', 'weekly', 'comics']) {
+      const result = await client('http://127.0.0.1:' + server.address().port + '/api/editor/' + endpoint, {
+        method: ['weekly', 'comics'].includes(endpoint) ? 'GET' : 'POST', headers: { authorization: 'Bearer synthetic-verified-provider-token' }
+      });
+      assert.equal(result.status, 403, endpoint + ' must recheck revoked approval');
+    }
+    approved = true;
     for (const endpoint of ['voice', 'caption-preview']) {
       const reading = new Promise(resolve => { bodyStarted = resolve; });
       const partial = require('node:http').request('http://127.0.0.1:' + server.address().port + '/api/editor/' + endpoint, {
@@ -779,8 +790,10 @@ test('authenticated multipart upload accepts the reported MP4 and inclusive limi
   process.env.EDITOR_ALLOWED_EMAILS = 'member@example.test';
   let verified = true;
   t.mock.method(global, 'fetch', async url => {
-    assert.equal(new URL(url).hostname, 'identitytoolkit.googleapis.com', 'never call a paid provider');
-    return Response.json({users:[{localId:'editor-user',email:'member@example.test',emailVerified:verified}]});
+    const host = new URL(url).hostname;
+    if (host === 'identitytoolkit.googleapis.com') return Response.json({users:[{localId:'editor-user',email:'member@example.test',emailVerified:verified}]});
+    assert.equal(host, 'firestore.googleapis.com', 'never call a paid provider');
+    return Response.json({ fields: { level: { stringValue: 'user' } } });
   });
   const accepted = [], files = [];
   t.mock.method(renderModule, 'render', async (_plan, videos, voice, dir) => {

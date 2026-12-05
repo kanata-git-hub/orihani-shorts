@@ -3,9 +3,23 @@ import type { RequestHandler } from 'express';
 // Public Firebase app configuration. Server credentials never enter the browser.
 const WEB_KEY = 'AIzaSyCtEbU2W0VZdxN45JVOdYtaxwe5tSg2bjY';
 const DATABASE = 'ai-studio-f376a0b6-5958-49f8-a6f5-7097ff44e246';
-export const ACCESS_POLICY = 'signed-in' as string;
+export const ACCESS_POLICY = 'approved-users' as string;
 const OWNER = 'kanata840@gmail.com';
 export type AppUser = { uid: string; email: string };
+
+export async function verifyApprovedUser(user: AppUser, token: string, request: typeof fetch = fetch): Promise<AppUser> {
+  if (user.email === OWNER) return user;
+  // Match the existing admin workflow: email document ID plus a user/admin level.
+  // Read on every request so removal takes effect before the next paid operation.
+  const url = `https://firestore.googleapis.com/v1/projects/gen-lang-client-0165298283/databases/${DATABASE}/documents/approved_users/${encodeURIComponent(user.email.toLowerCase().trim())}`;
+  const response = await request(url, {
+    headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(8000), redirect: 'error',
+  });
+  if (!response.ok) throw Error([403, 404].includes(response.status) ? 'APPROVAL_REQUIRED' : 'AUTH_UNAVAILABLE');
+  const level = (await response.json()).fields?.level?.stringValue;
+  if (!['user', 'admin'].includes(level)) throw Error('APPROVAL_REQUIRED');
+  return user;
+}
 
 export async function verifyAppUser(token: unknown, request: typeof fetch = fetch): Promise<AppUser> {
   if (typeof token !== 'string' || token.length < 20 || token.length > 8192) throw Error('AUTH_REQUIRED');
@@ -28,36 +42,10 @@ export async function verifyAppUser(token: unknown, request: typeof fetch = fetc
     if (!Number.isSafeInteger(cutoff) || cutoff < 0 || typeof authTime !== 'number' ||
       !Number.isSafeInteger(authTime) || authTime < cutoff) throw Error('AUTH_REQUIRED');
   }
-  const user = { uid: account.localId, email: account.email };
-  if (account.email === OWNER || ACCESS_POLICY === 'signed-in') return user;
-  const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
-  const base = `https://firestore.googleapis.com/v1/projects/gen-lang-client-0165298283/databases/${DATABASE}/documents`;
-  if (ACCESS_POLICY === 'users') {
-    // Keep support for both email document IDs and the older auto-ID records.
-    const direct = await request(`${base}/users/${encodeURIComponent(account.email.toLowerCase().trim())}`, {
-      headers, signal: AbortSignal.timeout(8000), redirect: 'error',
-    });
-    if (direct.ok) {
-      const role = (await direct.json()).fields?.role?.stringValue;
-      if (role === 'admin' || role === 'user') return user;
-    } else if (![403, 404].includes(direct.status)) throw Error('AUTH_UNAVAILABLE');
-  }
-  const collectionId = ACCESS_POLICY === 'users' ? 'users' : 'approved_users';
-  const response = await request(`${base}:runQuery`, {
-    method: 'POST', headers,
-    body: JSON.stringify({ structuredQuery: { from: [{ collectionId }],
-      where: { fieldFilter: { field: { fieldPath: 'email' }, op: 'EQUAL', value: { stringValue: account.email } } }, limit: 1 } }),
-    signal: AbortSignal.timeout(8000), redirect: 'error',
-  });
-  if (!response.ok) throw Error(response.status === 403 ? 'APPROVAL_REQUIRED' : 'AUTH_UNAVAILABLE');
-  const rows = await response.json();
-  const approved = Array.isArray(rows) && rows.some(row => row.document?.fields?.email?.stringValue === account.email &&
-    (ACCESS_POLICY !== 'users' || ['admin', 'user'].includes(row.document?.fields?.role?.stringValue)));
-  if (!approved) throw Error('APPROVAL_REQUIRED');
-  return user;
+  return verifyApprovedUser({ uid: account.localId, email: account.email.toLowerCase().trim() }, token, request);
 }
 
-// Checked before large JSON bodies or any paid model call. Preserve each app's existing access policy.
+// Checked before large JSON bodies or any paid model call.
 export function authenticatedApi(verify = verifyAppUser): RequestHandler {
   const buckets = new Map<string, { start: number; count: number; active: number }>();
   let verifying = 0;

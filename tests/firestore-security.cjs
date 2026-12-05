@@ -12,6 +12,17 @@ for(const repo of repos)test(repo+' rules preserve authorized access and reject 
   await assertFails(bob.collection(collection).doc('escalate').set({email:'bob@example.test',role:'admin'}));
   await assertFails(unverified.collection(collection).doc('escalate').set({email:'bad'}));
   await assertSucceeds(admin.collection(collection).doc('legacy-auto-id').set({email:'alice@example.test',role:'user'}));
+  if(repo==='orihani-shorts') {
+   await assertSucceeds(admin.collection(collection).doc('alice@example.test').set({level:'user'}));
+   await assertSucceeds(alice.collection(collection).doc('alice@example.test').get());
+   await assertFails(alice.collection(collection).get());
+   await assertFails(bob.collection(collection).doc('alice@example.test').get());
+   await assertFails(ctx('alice-unverified','alice@example.test',false).collection(collection).doc('alice@example.test').get());
+   await assertFails(alice.collection(collection).doc('alice@example.test').set({level:'admin'}));
+   await assertFails(alice.collection(collection).doc('alice@example.test').delete());
+   await assertSucceeds(admin.collection(collection).doc('alice@example.test').delete());
+   assert.equal((await assertSucceeds(alice.collection(collection).doc('alice@example.test').get())).exists,false);
+  }
   if(repo!=='orihani-shorts') {
    await assertSucceeds(alice.collection(collection).where('email','==','alice@example.test').get());
    await assertFails(bob.collection(collection).get());
