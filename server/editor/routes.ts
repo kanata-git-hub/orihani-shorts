@@ -2,7 +2,7 @@ import express from 'express';
 import multer from 'multer';
 import { getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
-import { authenticatedApi, verifyAppUser } from '../../serverSecurity';
+import { authenticatedApi, verifyAppUser, verifyApprovedUser } from '../../serverSecurity';
 import { mkdtemp, rm, readFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -57,7 +57,7 @@ editorRouter.use(authenticatedApi(async token => {
       throw Error('AUTH_UNAVAILABLE');
     }
     if (!identity.email || identity.email_verified !== true) throw Error('AUTH_REQUIRED');
-    user = { uid: identity.uid, email: identity.email };
+    user = await verifyApprovedUser({ uid: identity.uid, email: identity.email.toLowerCase().trim() }, token);
   }
   const allowed = process.env.EDITOR_ALLOWED_EMAILS?.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
   if (allowed?.length && !allowed.includes(user.email.toLowerCase())) throw Error('APPROVAL_REQUIRED');
