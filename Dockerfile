@@ -7,7 +7,7 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 FROM base AS pillow-build
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    ca-certificates g++ python3-dev python3-pip python3-wheel zlib1g-dev libfreetype-dev \
+    ca-certificates patch g++ python3-dev python3-pip python3-wheel zlib1g-dev libfreetype-dev \
     && rm -rf /var/lib/apt/lists/*
 ENV PIP_DISABLE_PIP_VERSION_CHECK=1 PIP_NO_CACHE_DIR=1
 COPY docker/pillow-build.txt docker/pillow-source.txt /tmp/
@@ -21,6 +21,23 @@ RUN python3 -m pip download --no-build-isolation --no-deps --no-binary=:all: \
       -C freetype=enable -C zlib=enable -C jpeg=disable -C tiff=disable \
       -C raqm=disable -C lcms=disable -C webp=disable -C jpeg2000=disable \
       -C imagequant=disable -C xcb=disable -C avif=disable /tmp/src/pillow-*.tar.gz
+
+# Assemble only the changed model files in a separate build directory.
+# Reject drift in either inputs or compiled source; no patch tool in the runtime.
+WORKDIR /model-src
+COPY server.ts ./server.ts
+COPY server/editor/transcribe.ts ./server/editor/transcribe.ts
+COPY server/imageGeneration.ts ./server/imageGeneration.ts
+COPY src/components/HistoryContent.tsx ./src/components/HistoryContent.tsx
+COPY src/components/ImageChecks.tsx ./src/components/ImageChecks.tsx
+COPY src/components/WorkboardContent.tsx ./src/components/WorkboardContent.tsx
+COPY src/imageQuality.ts ./src/imageQuality.ts
+COPY src/productionContinuity.ts ./src/productionContinuity.ts
+COPY src/workflow/PromptComparison.tsx ./src/workflow/PromptComparison.tsx
+COPY model-upgrade/ /tmp/model-upgrade/
+RUN sha256sum -c /tmp/model-upgrade/before.sha256 \
+    && patch --batch --binary --forward -p1 --fuzz=0 < /tmp/model-upgrade/source.patch \
+    && sha256sum -c /tmp/model-upgrade/after.sha256
 
 FROM base AS caption-runtime
 COPY --from=node-runtime /usr/local/ /usr/local/
@@ -50,6 +67,7 @@ COPY package*.json ./
 RUN npm ci
 
 COPY . .
+COPY --from=pillow-build /model-src/ ./
 RUN mkdir -p /usr/local/share/fonts/orihani && cp src/KyoboHandwriting2024psw.ttf /usr/local/share/fonts/orihani/ && fc-cache -f && fc-match "Kyobo Handwriting 2024"
 RUN npm run build
 

@@ -1,0 +1,104 @@
+--- a/tests/editor.test.cjs
++++ b/tests/editor.test.cjs
+@@ -464,0 +465,3 @@
++ const previousModel=process.env.EDITOR_TRANSCRIBE_MODEL;
++ delete process.env.EDITOR_TRANSCRIBE_MODEL;
++ t.after(()=>{if(previousModel===undefined)delete process.env.EDITOR_TRANSCRIBE_MODEL;else process.env.EDITOR_TRANSCRIBE_MODEL=previousModel;});
+@@ -471 +474,4 @@
+-  const body=JSON.parse(options.body);assert.deepEqual(body.generation_config.transcription_config.mode,{type:'verbatim',timestamp_granularities:['word']});
++  const body=JSON.parse(options.body);
++  assert.equal(body.model,requests===1?'gemini-transcribe-1':'test-override');
++  assert.deepEqual(body.generation_config.transcription_config.language_codes,['ko-KR']);
++  assert.deepEqual(body.generation_config.transcription_config.mode,{type:'verbatim',timestamp_granularities:['word']});
+@@ -476,0 +483,2 @@
++  assert.equal(analysis.model,'gemini-transcribe-1');
++  process.env.EDITOR_TRANSCRIBE_MODEL='test-override';
+--- a/tests/image-quality.test.cjs
++++ b/tests/image-quality.test.cjs
+@@ -79 +79 @@
+-test('normal image flow makes one targeted Flash edit and rechecks it before approval',async()=>{
++test('normal image flow makes one targeted Hydrogen edit and rechecks it before approval',async()=>{
+@@ -81 +81 @@
+- assert.deepEqual(ai.calls.map(c=>c.model),['gemini-nano-banana-2.1','gemini-3.8-flash','gemini-nano-banana-2.1','gemini-3.8-flash']);
++ assert.deepEqual(ai.calls.map(c=>c.model),['gemini-nano-banana-3','gemini-4-hydrogen','gemini-nano-banana-3','gemini-4-hydrogen']);
+@@ -92 +92 @@
+- assert.ok(ai.calls.every(c=>['gemini-nano-banana-2.1','gemini-3.8-flash'].includes(c.model)));
++ assert.ok(ai.calls.every(c=>['gemini-nano-banana-3','gemini-4-hydrogen'].includes(c.model)));
+@@ -126 +126 @@
+-test('existing image recheck costs only one Flash call and no image generation',async()=>{
++test('existing image recheck costs only one Hydrogen call and no image generation',async()=>{
+@@ -128 +128,4 @@
+- assert.equal(ai.calls.length,1);assert.equal(ai.calls[0].model,'gemini-3.8-flash');assert.equal(r.candidate,png);assert.equal(r.model,'existing-image');assert.equal(r.repairCount,0);
++ assert.equal(ai.calls.length,1);
++ assert.equal(ai.calls[0].config.temperature,undefined);
++ assert.deepEqual(ai.calls[0].config.thinkingConfig,{thinkingLevel:'MEDIUM'});
++ assert.equal(ai.calls[0].model,'gemini-4-hydrogen');assert.equal(r.candidate,png);assert.equal(r.model,'existing-image');assert.equal(r.repairCount,0);
+@@ -246 +249,2 @@
+-test('legacy browser image requests migrate before generation and retain reference inputs', async () => {
++for (const legacyModel of ['gemini-3.1-flash-image', 'gemini-nano-banana-2.1']) {
++test(`legacy browser requests for ${legacyModel} migrate and retain reference inputs`, async () => {
+@@ -248 +252 @@
+- const input=readImageRequest({parts,imageModel:'gemini-3.1-flash-image',operation:'compare'});
++ const input=readImageRequest({parts,imageModel:legacyModel,operation:'compare'});
+@@ -250,2 +254,2 @@
+- assert.equal(input.model,'gemini-nano-banana-2.1');
+- assert.equal(ai.calls[0].model,'gemini-nano-banana-2.1');
++ assert.equal(input.model,'gemini-nano-banana-3');
++ assert.equal(ai.calls[0].model,'gemini-nano-banana-3');
+@@ -254,2 +258,6 @@
+- assert.ok(ai.calls.every(c=>c.model!=='gemini-3.1-flash-image'));
+-});
++ assert.equal(ai.calls[0].config.imageConfig.aspectRatio,'9:16');
++ assert.ok(ai.calls.every(c=>c.model!==legacyModel));
++ assert.equal(readImageRequest({parts}).model,'gemini-nano-banana-3');
++ assert.deepEqual(IMAGE_MODELS,['gemini-nano-banana-3','gemini-3-pro-image']);
++});
++}
+--- a/tests/story-direction.test.cjs
++++ b/tests/story-direction.test.cjs
+@@ -18 +18 @@
+- compile('server.ts',{'express':express,'./server/editor/routes':{editorRouter:{}},'dotenv':{config(){}},'@google/genai':{GoogleGenAI:class{models={generateContent:async request=>{calls.push(request);if(output instanceof Error)throw output;if(request.config?.responseSchema?.properties?.issues){const review=reviews.shift()||[];if(review instanceof Error)throw review;return {text:JSON.stringify({issues:review})};}return {text:output??(request.config?.responseMimeType?JSON.stringify(result):'FREE FORM PLAN'),modelVersion:request.model,usageMetadata:{totalTokenCount:123}};}};}}},{process:{...process,env:{NODE_ENV:'production'},argv:[],cwd:()=>root},console:{log(){}}});
++ compile('server.ts',{'express':express,'./server/editor/routes':{editorRouter:{}},'dotenv':{config(){}},'@google/genai':{ThinkingLevel:require('@google/genai').ThinkingLevel,GoogleGenAI:class{models={generateContent:async request=>{calls.push(request);if(output instanceof Error)throw output;if(request.config?.responseSchema?.properties?.issues){const review=reviews.shift()||[];if(review instanceof Error)throw review;return {text:JSON.stringify({issues:review})};}return {text:output??(request.config?.responseMimeType?JSON.stringify(result):'FREE FORM PLAN'),modelVersion:request.model,usageMetadata:{totalTokenCount:123}};}};}}},{process:{...process,env:{NODE_ENV:'production'},argv:[],cwd:()=>root},console:{log(){}}});
+@@ -28 +28,2 @@
+- assert.equal(s.calls[0].config.temperature,0.2);
++ assert.equal(s.calls[0].config.temperature,undefined);
++ assert.deepEqual(s.calls[0].config.thinkingConfig,{thinkingLevel:'MEDIUM'});
+@@ -35 +36,5 @@
+- const s=server();await s.run({duration:'15s',customPrompt:'a new idea'});assert.equal(s.calls.length,3);assert.equal(s.response.statusCode,200);assert.deepEqual(s.calls.map(c=>c.model),['gemini-3.1-pro-preview','gemini-3.8-flash','gemini-3.8-flash']);
++ const s=server();await s.run({duration:'15s',customPrompt:'a new idea'});assert.equal(s.calls.length,3);assert.equal(s.response.statusCode,200);assert.deepEqual(s.calls.map(c=>c.model),['gemini-4-neon','gemini-4-hydrogen','gemini-4-hydrogen']);
++ for(const call of s.calls){
++  assert.deepEqual(call.config.thinkingConfig,{thinkingLevel:'MEDIUM'});
++  assert.equal(call.config.temperature,undefined);
++ }
+@@ -60 +65 @@
+-test('Pro designs once; Flash reviews and repairs once, failing closed if contradictions persist',async()=>{
++test('Neon designs once; Hydrogen reviews and repairs once, failing closed if contradictions persist',async()=>{
+@@ -64 +69 @@
+- assert.deepEqual(repaired.calls.map(c=>c.model),['gemini-3.1-pro-preview','gemini-3.8-flash','gemini-3.8-flash','gemini-3.8-flash']);
++ assert.deepEqual(repaired.calls.map(c=>c.model),['gemini-4-neon','gemini-4-hydrogen','gemini-4-hydrogen','gemini-4-hydrogen']);
+@@ -68 +73 @@
+- assert.equal(plan.promptModel,'gemini-3.8-flash');assert.equal(plan.productionModels.repairsUsed,1);
++ assert.equal(plan.promptModel,'gemini-4-hydrogen');assert.equal(plan.productionModels.repairsUsed,1);
+@@ -77 +82 @@
+- for(const comparisonModel of ['gemini-3.8-flash','gemini-3.1-pro-preview']){
++ for(const comparisonModel of ['gemini-4-hydrogen','gemini-4-neon']){
+@@ -94 +99 @@
+-test('Pro escaped heading output reaches review without a paid formatting repair',async()=>{
++test('Neon escaped heading output reaches review without a paid formatting repair',async()=>{
+@@ -100 +105 @@
+- assert.deepEqual(s.calls.map(c=>c.model),['gemini-3.1-pro-preview','gemini-3.8-flash']);
++ assert.deepEqual(s.calls.map(c=>c.model),['gemini-4-neon','gemini-4-hydrogen']);
+@@ -107,2 +112,2 @@
+- const input={duration:'15s',customPrompt:episodePrompt(source),sourceEpisode:source,comparisonModel:'gemini-3.8-flash'};
+- for(const body of [{...input,comparisonModel:'unapproved-model'},{...input,sourceEpisode:undefined}]){
++ const input={duration:'15s',customPrompt:episodePrompt(source),sourceEpisode:source,comparisonModel:'gemini-4-hydrogen'};
++ for(const body of [{...input,comparisonModel:'gemini-3.1-pro-preview'},{...input,comparisonModel:'gemini-3.8-flash'},{...input,comparisonModel:'unapproved-model'},{...input,sourceEpisode:undefined}]){
+@@ -118 +123 @@
+-test('normal quota failures never replay the Pro initial design',async()=>{
++test('normal quota failures never replay the Neon initial design',async()=>{
+@@ -124 +129 @@
+-test('a Flash review quota error cannot repeat the completed Pro conversion',async()=>{
++test('a Hydrogen review quota error cannot repeat the completed Neon conversion',async()=>{
+@@ -127 +132 @@
+- assert.equal(s.response.statusCode,429);assert.deepEqual(s.calls.map(c=>c.model),['gemini-3.1-pro-preview','gemini-3.8-flash']);
++ assert.equal(s.response.statusCode,429);assert.deepEqual(s.calls.map(c=>c.model),['gemini-4-neon','gemini-4-hydrogen']);

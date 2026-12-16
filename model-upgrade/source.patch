@@ -1,0 +1,120 @@
+--- a/server.ts
++++ b/server.ts
+@@ -5 +5 @@
+-import { GoogleGenAI } from "@google/genai";
++import { GoogleGenAI, ThinkingLevel } from "@google/genai";
+@@ -48,2 +48,2 @@
+-    if (comparisonModel !== undefined && !['gemini-3.8-flash', 'gemini-3.1-pro-preview'].includes(comparisonModel)) {
+-      res.status(400).json({ error: '지원하지 않는 비교 모델입니다.' }); return;
++    if (comparisonModel !== undefined && ![REVIEW_MODEL, PROMPT_MODEL].includes(comparisonModel)) {
++      res.status(400).json({ error: '지원하지 않는 비교 모델입니다. 페이지를 새로고침한 후 다시 시도해주세요.' }); return;
+@@ -83 +83 @@
+-              temperature: 1.0,
++              thinkingConfig: { thinkingLevel: ThinkingLevel.MEDIUM },
+@@ -136 +136 @@
+-            temperature: sourceEpisode ? 0.2 : 0.7,
++            thinkingConfig: { thinkingLevel: ThinkingLevel.MEDIUM },
+@@ -223 +223 @@
+-          config: { systemInstruction: continuityReviewInstruction, temperature: 0,
++          config: { systemInstruction: continuityReviewInstruction, thinkingConfig: { thinkingLevel: ThinkingLevel.MEDIUM },
+--- a/server/editor/transcribe.ts
++++ b/server/editor/transcribe.ts
+@@ -15 +15 @@
+-  const model=process.env.EDITOR_TRANSCRIBE_MODEL||'gemini-3.5-transcribe';
++  const model=process.env.EDITOR_TRANSCRIBE_MODEL||'gemini-transcribe-1';
+--- a/server/imageGeneration.ts
++++ b/server/imageGeneration.ts
+@@ -2,0 +3 @@
++import { ThinkingLevel } from '@google/genai';
+@@ -21 +22 @@
+-  const model = requestedModel === 'gemini-3.1-flash-image' ? IMAGE_MODELS[0] : requestedModel;
++  const model = ['gemini-3.1-flash-image', 'gemini-nano-banana-2.1'].includes(requestedModel) ? IMAGE_MODELS[0] : requestedModel;
+@@ -23 +24 @@
+-  if (operation !== 'compare' && model !== IMAGE_MODELS[0]) throw Error('반복 작업에는 Nano Banana 2.1만 사용할 수 있습니다.');
++  if (operation !== 'compare' && model !== IMAGE_MODELS[0]) throw Error('반복 작업에는 Nano Banana 3만 사용할 수 있습니다.');
+@@ -65 +66 @@
+-        temperature: 0, httpOptions: { timeout: 60000, retryOptions: { attempts: 1 } } } });
++        thinkingConfig: { thinkingLevel: ThinkingLevel.MEDIUM }, httpOptions: { timeout: 60000, retryOptions: { attempts: 1 } } } });
+@@ -69 +70 @@
+-        throw Error('Flash에서 검수를 완료하지 못했습니다. 그림을 직접 확인하거나 나중에 다시 검수해주세요.');
++        throw Error('Hydrogen에서 검수를 완료하지 못했습니다. 그림을 직접 확인하거나 나중에 다시 검수해주세요.');
+@@ -71 +72 @@
+-      if (finish === 'MAX_TOKENS') throw new ImageReviewResponseError('INVALID_JSON', 'Flash 검수 응답이 출력 한도에 도달해 중단되었습니다.');
++      if (finish === 'MAX_TOKENS') throw new ImageReviewResponseError('INVALID_JSON', 'Hydrogen 검수 응답이 출력 한도에 도달해 중단되었습니다.');
+@@ -88 +89 @@
+-        ? 'Flash가 이 그림의 자동 검수를 완료하지 않았습니다.'
++        ? 'Hydrogen이 이 그림의 자동 검수를 완료하지 않았습니다.'
+@@ -90,4 +91,4 @@
+-        : error instanceof SyntaxError ? 'Flash 검수 응답이 불완전하여 결과를 읽지 못했습니다.'
+-        : error?.status === 429 || /429|quota/i.test(error?.message || '') ? 'Flash 검수 요청 한도에 도달했습니다.'
+-        : /timeout|timed out|abort/i.test(error?.message || '') ? 'Flash 검수 응답 시간이 초과되었습니다.'
+-        : 'Flash 검수 연결이 완료되지 않았습니다.';
++        : error instanceof SyntaxError ? 'Hydrogen 검수 응답이 불완전하여 결과를 읽지 못했습니다.'
++        : error?.status === 429 || /429|quota/i.test(error?.message || '') ? 'Hydrogen 검수 요청 한도에 도달했습니다.'
++        : /timeout|timed out|abort/i.test(error?.message || '') ? 'Hydrogen 검수 응답 시간이 초과되었습니다.'
++        : 'Hydrogen 검수 연결이 완료되지 않았습니다.';
+--- a/src/components/HistoryContent.tsx
++++ b/src/components/HistoryContent.tsx
+@@ -108 +108 @@
+-        <p className="ori-reference-note">최초 설계에 Pro 1회, 검수와 최대 1회 수정에는 Flash를 사용해 새 기록으로 만듭니다. 기존 사진과 영상은 보관됩니다. Gemini 텍스트 처리 비용이 발생하며 사진은 따로 생성합니다.</p>
++        <p className="ori-reference-note">최초 설계에 Neon 1회, 검수와 최대 1회 수정에는 Hydrogen을 사용해 새 기록으로 만듭니다. 기존 사진과 영상은 보관됩니다. Gemini 텍스트 처리 비용이 발생하며 사진은 따로 생성합니다.</p>
+@@ -235 +235 @@
+-                  <p>동일한 프롬프트와 참고 사진으로 Nano Banana 2.1과 Pro Image를 각각 한 번 생성하고 Flash로 검수합니다. 비교에서는 자동 수정하지 않습니다. 이미지 2회와 검수 2회 비용이 발생합니다. 기존 장면은 유지합니다.</p>
++                  <p>동일한 프롬프트와 참고 사진으로 Nano Banana 3과 Pro Image를 각각 한 번 생성하고 Hydrogen으로 검수합니다. 비교에서는 자동 수정하지 않습니다. 이미지 2회와 검수 2회 비용이 발생합니다. 기존 장면은 유지합니다.</p>
+--- a/src/components/ImageChecks.tsx
++++ b/src/components/ImageChecks.tsx
+@@ -53,3 +53,3 @@
+-              <p>검수만 하면 Flash 1회, 응답 오류 재시도 시 최대 2회 비용이 발생합니다. 검수·수정은 먼저 이 그림을 검수하고, 명확한 오류가 남으면 최대 {MAX_IMAGE_EDITS}회 부분 수정합니다. 통과 즉시 종료하며 최대 이미지 수정 {MAX_IMAGE_EDITS}회·검수 {MAX_IMAGE_ATTEMPTS + MAX_REVIEW_RETRIES}회 비용이 발생합니다. 검수·수정에서 통과한 그림은 자동 적용합니다. 검수만 실행했거나 적용이 보류된 그림은 위 버튼으로 직접 적용할 수 있습니다.</p>
+-              <div className="ori-image-checks__actions"><button className="ori-image-checks__button" type="button" disabled={busy} onClick={() => onCheck(title, row.candidate!, false)}><ScanLine size={18} aria-hidden="true" />이 그림 Flash로 검수</button>
+-              <button className="ori-image-checks__button" type="button" disabled={busy} onClick={() => onCheck(title, row.candidate!, true)}><WandSparkles size={18} aria-hidden="true" />Flash로 검수·최대 {MAX_IMAGE_EDITS}회 수정</button></div>
++              <p>검수만 하면 Hydrogen 1회, 응답 오류 재시도 시 최대 2회 비용이 발생합니다. 검수·수정은 먼저 이 그림을 검수하고, 명확한 오류가 남으면 최대 {MAX_IMAGE_EDITS}회 부분 수정합니다. 통과 즉시 종료하며 최대 이미지 수정 {MAX_IMAGE_EDITS}회·검수 {MAX_IMAGE_ATTEMPTS + MAX_REVIEW_RETRIES}회 비용이 발생합니다. 검수·수정에서 통과한 그림은 자동 적용합니다. 검수만 실행했거나 적용이 보류된 그림은 위 버튼으로 직접 적용할 수 있습니다.</p>
++              <div className="ori-image-checks__actions"><button className="ori-image-checks__button" type="button" disabled={busy} onClick={() => onCheck(title, row.candidate!, false)}><ScanLine size={18} aria-hidden="true" />이 그림 Hydrogen으로 검수</button>
++              <button className="ori-image-checks__button" type="button" disabled={busy} onClick={() => onCheck(title, row.candidate!, true)}><WandSparkles size={18} aria-hidden="true" />Hydrogen으로 검수·최대 {MAX_IMAGE_EDITS}회 수정</button></div>
+@@ -76 +76 @@
+-    <p>검수·수정 지시는 Flash, 그림 수정은 Nano Banana 2.1을 사용합니다. 직전 그림에서 지적된 부분만 최대 {MAX_IMAGE_EDITS}회 수정하고 통과하면 바로 멈춥니다. 빈 응답·응답 형식 오류는 그림을 유지하며 검수만 전체 작업에서 1회 재시도합니다. 검수가 끝나지 않아도 아래 그림을 다운로드하거나 직접 확인 후 사용할 수 있습니다.</p>
++    <p>검수·수정 지시는 Hydrogen, 그림 수정은 Nano Banana 3을 사용합니다. 직전 그림에서 지적된 부분만 최대 {MAX_IMAGE_EDITS}회 수정하고 통과하면 바로 멈춥니다. 빈 응답·응답 형식 오류는 그림을 유지하며 검수만 전체 작업에서 1회 재시도합니다. 검수가 끝나지 않아도 아래 그림을 다운로드하거나 직접 확인 후 사용할 수 있습니다.</p>
+--- a/src/components/WorkboardContent.tsx
++++ b/src/components/WorkboardContent.tsx
+@@ -228 +228 @@
+-                  <p>동일한 프롬프트와 참고 사진으로 Nano Banana 2.1과 Pro Image를 각각 한 번 생성하고 Flash로 검수합니다. 비교에서는 자동 수정하지 않습니다. 이미지 2회와 검수 2회 비용이 발생합니다. 기존 장면은 유지합니다.</p>
++                  <p>동일한 프롬프트와 참고 사진으로 Nano Banana 3과 Pro Image를 각각 한 번 생성하고 Hydrogen으로 검수합니다. 비교에서는 자동 수정하지 않습니다. 이미지 2회와 검수 2회 비용이 발생합니다. 기존 장면은 유지합니다.</p>
+--- a/src/imageQuality.ts
++++ b/src/imageQuality.ts
+@@ -1 +1 @@
+-export const IMAGE_MODELS = ['gemini-nano-banana-2.1', 'gemini-3-pro-image'] as const;
++export const IMAGE_MODELS = ['gemini-nano-banana-3', 'gemini-3-pro-image'] as const;
+@@ -6 +6 @@
+-export const IMAGE_GENERATION_NOTICE = `최초 생성 후 Flash가 검수하고, 명확한 오류가 있으면 직전 그림의 해당 부분을 최대 ${MAX_IMAGE_EDITS}회 수정합니다. 검수 응답이 비거나 불완전하면 그림을 유지한 채 검수만 전체 작업에서 1회 재시도합니다. 장면당 최대 이미지 ${MAX_IMAGE_ATTEMPTS}회·검수 ${MAX_IMAGE_ATTEMPTS + MAX_REVIEW_RETRIES}회 비용이 발생합니다. 통과한 그림은 자동 적용하며, 검수가 끝나지 않아도 결과에서 그림을 확인·다운로드·직접 적용할 수 있습니다.`;
++export const IMAGE_GENERATION_NOTICE = `최초 생성 후 Hydrogen이 검수하고, 명확한 오류가 있으면 직전 그림의 해당 부분을 최대 ${MAX_IMAGE_EDITS}회 수정합니다. 검수 응답이 비거나 불완전하면 그림을 유지한 채 검수만 전체 작업에서 1회 재시도합니다. 장면당 최대 이미지 ${MAX_IMAGE_ATTEMPTS}회·검수 ${MAX_IMAGE_ATTEMPTS + MAX_REVIEW_RETRIES}회 비용이 발생합니다. 통과한 그림은 자동 적용하며, 검수가 끝나지 않아도 결과에서 그림을 확인·다운로드·직접 적용할 수 있습니다.`;
+@@ -36 +36 @@
+-  if (!text) throw new ImageReviewResponseError('EMPTY_RESPONSE', 'Flash가 검수 결과를 보내지 않았습니다.');
++  if (!text) throw new ImageReviewResponseError('EMPTY_RESPONSE', 'Hydrogen이 검수 결과를 보내지 않았습니다.');
+@@ -39,2 +39,2 @@
+-  catch { throw new ImageReviewResponseError('INVALID_JSON', 'Flash 검수 응답이 불완전하여 결과를 읽지 못했습니다.'); }
+-  if (!v || !Array.isArray(v.issues) || v.issues.length > 12) throw new ImageReviewResponseError('INVALID_REVIEW', 'Flash 검수 응답의 형식이 올바르지 않습니다.');
++  catch { throw new ImageReviewResponseError('INVALID_JSON', 'Hydrogen 검수 응답이 불완전하여 결과를 읽지 못했습니다.'); }
++  if (!v || !Array.isArray(v.issues) || v.issues.length > 12) throw new ImageReviewResponseError('INVALID_REVIEW', 'Hydrogen 검수 응답의 형식이 올바르지 않습니다.');
+@@ -44,2 +44,2 @@
+-      typeof issue.evidence !== 'string' || !issue.evidence.trim() || issue.evidence.length > 1600) throw new ImageReviewResponseError('INVALID_REVIEW', 'Flash 검수 근거가 올바르지 않습니다.');
+-    if (issue.fix !== undefined && (typeof issue.fix !== 'string' || !issue.fix.trim() || issue.fix.length > 1600)) throw new ImageReviewResponseError('INVALID_REVIEW', 'Flash 이미지 수정 지시가 올바르지 않습니다.');
++      typeof issue.evidence !== 'string' || !issue.evidence.trim() || issue.evidence.length > 1600) throw new ImageReviewResponseError('INVALID_REVIEW', 'Hydrogen 검수 근거가 올바르지 않습니다.');
++    if (issue.fix !== undefined && (typeof issue.fix !== 'string' || !issue.fix.trim() || issue.fix.length > 1600)) throw new ImageReviewResponseError('INVALID_REVIEW', 'Hydrogen 이미지 수정 지시가 올바르지 않습니다.');
+--- a/src/productionContinuity.ts
++++ b/src/productionContinuity.ts
+@@ -3,3 +3,3 @@
+-// One precise initial design uses Pro. All reviews and bounded repairs use Flash.
+-export const PROMPT_MODEL = 'gemini-3.1-pro-preview';
+-export const REVIEW_MODEL = 'gemini-3.8-flash';
++// Keep initial design separate from review and bounded repairs.
++export const PROMPT_MODEL = 'gemini-4-neon';
++export const REVIEW_MODEL = 'gemini-4-hydrogen';
+--- a/src/workflow/PromptComparison.tsx
++++ b/src/workflow/PromptComparison.tsx
+@@ -4,0 +5 @@
++import { PROMPT_MODEL, REVIEW_MODEL } from '../productionContinuity';
+@@ -6 +7 @@
+-const MODELS = ['gemini-3.8-flash', 'gemini-3.1-pro-preview'] as const;
++const MODELS = [REVIEW_MODEL, PROMPT_MODEL] as const;
+@@ -51 +52 @@
+-    <p>현재 대본의 최대 3편을 Gemini 3.8 Flash와 3.1 Pro에 똑같이 보냅니다. 편당 2회 텍스트 API 비용이 발생합니다. 이미지·영상 생성과 기존 기록 변경은 없습니다.</p>
++    <p>현재 대본의 최대 3편을 Gemini 4 Hydrogen과 4 Neon에 똑같이 보냅니다. 편당 2회 텍스트 API 비용이 발생합니다. 이미지·영상 생성과 기존 기록 변경은 없습니다.</p>
