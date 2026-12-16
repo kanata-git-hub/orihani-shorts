@@ -2,6 +2,7 @@
 from collections import Counter
 from pathlib import Path
 import os
+import re
 import xml.etree.ElementTree as ET
 
 NAMESPACE = "oval:com.ubuntu.stonking:def:"
@@ -45,6 +46,16 @@ def evaluate(feed, result, kind):
         if severity not in SEVERITIES:
             raise SystemExit(f"Unknown OVAL severity in {result}")
         findings[severity] += 1
+        # Give maintainers package names for blocked upgrades, without posting raw reports.
+        if feed == "cve.xml" and severity in ("high", "critical", "unknown", "untriaged"):
+            installed = {line.split()[0].split(":")[0] for line in Path("manifest").read_text().splitlines() if line.strip()}
+            refs = {c.get("test_ref") for c in definitions[key].findall(".//{*}criterion")}
+            objrefs = {o.get("object_ref") for t in root.findall("./{*}tests/*") if t.get("id") in refs for o in t.findall("./{*}object")}
+            names = {o.findtext("./{*}name", "") for o in root.findall("./{*}objects/*") if o.get("id") in objrefs}
+            for c in definitions[key].findall(".//{*}criterion"):
+                names.update(re.findall(r"[a-z0-9][a-z0-9+.-]+", c.get("comment", "")))
+            packages = sorted(p for p in names & installed if re.fullmatch(r"[a-z0-9][a-z0-9+.-]+", p))
+            print("Packages requiring maintenance:", ", ".join(packages) or "unreported")
     if seen != set(definitions):
         raise SystemExit(f"Incomplete definition coverage in {result}")
     line = f"{kind}: {len(seen)} definitions, states {dict(states)}, applicable by vendor severity {dict(findings)}"
