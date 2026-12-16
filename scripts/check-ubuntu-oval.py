@@ -49,11 +49,27 @@ def evaluate(feed, result, kind):
         # Give maintainers package names for blocked upgrades, without posting raw reports.
         if feed == "cve.xml" and severity in ("high", "critical", "unknown", "untriaged"):
             installed = {line.split()[0].split(":")[0] for line in Path("manifest").read_text().splitlines() if line.strip()}
-            refs = {c.get("test_ref") for c in definitions[key].findall(".//{*}criterion")}
-            objrefs = {o.get("object_ref") for t in root.findall("./{*}tests/*") if t.get("id") in refs for o in t.findall("./{*}object")}
-            names = {o.findtext("./{*}name", "") for o in root.findall("./{*}objects/*") if o.get("id") in objrefs}
-            for c in definitions[key].findall(".//{*}criterion"):
-                names.update(re.findall(r"[a-z0-9][a-z0-9+.-]+", c.get("comment", "")))
+            # Ubuntu OCI definitions match text in the dpkg manifest. Resolve
+            # indirect criteria and only report names from installed packages.
+            report = ET.parse(result).getroot()
+            definitions_by_id = {x.get("id"): x for x in root.iter() if x.get("id")}
+            tests_by_id = {x.get("test_id"): x for x in report.findall(".//{*}test") if x.get("result") == "true"}
+            items = {x.get("id"): x for s in report.findall(".//{*}system_data") for x in s}
+            names, pending, checked = set(), [key], set()
+            while pending:
+                ref = pending.pop()
+                if ref in checked:
+                    continue
+                checked.add(ref)
+                for node in (items.get(ref), tests_by_id.get(ref), definitions_by_id.get(ref)):
+                    if node is None:
+                        continue
+                    for el in node.iter():
+                        pending.extend(v for a,v in el.attrib.items() if a.endswith("_ref") or a == "definition_ref")
+                        for word in (el.text or "", el.get("comment", "")):
+                            bits = word.replace("\\.", ".").replace("\\+", "+")
+                            names.update(re.findall(r"[a-z0-9][a-z0-9+.-]+", bits))
+                            names.update(x.split(":")[0] for x in bits.split() if x.split(":")[0] in installed)
             packages = sorted(p for p in names & installed if re.fullmatch(r"[a-z0-9][a-z0-9+.-]+", p))
             print("Packages requiring maintenance:", ", ".join(packages) or "unreported")
     if seen != set(definitions):
