@@ -30,6 +30,15 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-ins
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --gid 10001 node \
     && useradd --uid 10001 --gid node --create-home --shell /usr/sbin/nologin node
+# Runtime uses an existing unprivileged service user and no account management.
+# Reject any removal plan that would also remove other installed packages.
+RUN set -eu; export LC_ALL=C DEBIAN_FRONTEND=noninteractive; \
+    apt-get -s purge passwd login.defs > /tmp/account-tools.plan; \
+    grep -E '^(Remv|Purg) ' /tmp/account-tools.plan; \
+    awk '/^(Remv|Purg) / && $2 != "passwd" && $2 != "login.defs" { exit 1 }' /tmp/account-tools.plan; \
+    apt-get -y purge passwd login.defs; \
+    rm /tmp/account-tools.plan; \
+    test "$(id -u node)" = 10001 && test "$(id -g node)" = 10001 && test -d /home/node
 # Ubuntu's default site directory works even with a sanitized subprocess environment.
 COPY --from=pillow-build /opt/pillow/ /usr/local/lib/python3.14/dist-packages/
 
