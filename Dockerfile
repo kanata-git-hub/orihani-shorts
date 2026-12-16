@@ -46,4 +46,5 @@ RUN npm run build
 USER node
 EXPOSE 3000
 
-CMD ["npm", "start"]
+ENV NODE_ENV=production
+CMD ["node","--import","./oriSynthetic.mjs","--max-old-space-size=256","server-dist/server.cjs"]
